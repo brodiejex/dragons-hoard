@@ -275,3 +275,7 @@ body.display-mode .card .title { font-size: 0.85rem; }
 /* The delve-deeper-or-flee box under the path */
 .choice-panel { max-width: 720px; border-color: var(--gold); }
 .choice-panel h2 { margin: 0 0 6px; color: var(--gold); font-size: 1.3rem; }
+
+/* Link from the title screen back to the Game Night home page */
+.home-link { display: block; margin: 4px auto 12px; color: var(--muted); font-size: 0.95rem; }
+.home-link:hover { color: var(--gold); }

@@ -289,6 +289,7 @@
           <button class="secondary big" id="m-join">🚪 Join an online game</button>
         </div>
         <button class="link" data-rules>How to play</button>
+        <a class="home-link" href="https://brodiegames.netlify.app/">🌙 Back to Game Night</a>
       </div>`;
     document.getElementById('m-local').addEventListener('click', () => renderSetup());
     document.getElementById('m-host').addEventListener('click', () => renderHostStart());
