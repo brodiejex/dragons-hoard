@@ -41,6 +41,8 @@
   let ui = {};        // what this screen is showing
   let autoTimer = null;
   let teaching = true;
+  let hazardTypes = [3, 4, 5].includes(+storageGet('dragonshoard.hazardTypes')) ? +storageGet('dragonshoard.hazardTypes') : 5;
+  let hazardCopies = [2, 3].includes(+storageGet('dragonshoard.hazardCopies')) ? +storageGet('dragonshoard.hazardCopies') : 3;
   let letterKeys = null; // number keys while entering a remote player's choice: { '47': fn, … }
   let typed = '';        // digits typed so far
   let typedTimer = null;
@@ -297,6 +299,48 @@
     app.querySelector('[data-rules]').addEventListener('click', showRules);
   }
 
+  // ---------- Choosing how dangerous the lair is ----------
+
+  // How long delves last, from simulated delves where everyone keeps going.
+  function dangerNote() {
+    const total = hazardTypes * hazardCopies;
+    const feel = hazardCopies === 2 ? 'Longer delves' : 'Usual delve length';
+    return `${feel}: ${total} disaster rooms in the lair.`;
+  }
+
+  // The host of a game (local or online) can change these; everyone else just sees them.
+  function hazardPickerHtml(editable) {
+    if (!editable) {
+      return `<p class="small">⚠️ Disaster types: <b>${hazardTypes}</b> · Copies of each: <b>${hazardCopies}</b>. ${dangerNote()}</p>`;
+    }
+    const options = (key, values, current) => values.map((n) =>
+      `<button class="pick ${n === current ? 'on' : ''}" data-${key}="${n}" aria-pressed="${n === current}">${n}</button>`).join('');
+    return `
+      <div class="picker">
+        <div class="picker-row">
+          <span class="picker-label">⚠️ Disaster types</span>
+          <div class="picker-options">${options('hazards', [3, 4, 5], hazardTypes)}</div>
+        </div>
+        <div class="picker-row">
+          <span class="picker-label">🃏 Copies of each</span>
+          <div class="picker-options">${options('copies', [2, 3], hazardCopies)}</div>
+        </div>
+        <div class="small">${dangerNote()}</div>
+      </div>`;
+  }
+  function wireHazardPicker(redraw) {
+    app.querySelectorAll('[data-hazards]').forEach((el) => el.addEventListener('click', () => {
+      hazardTypes = +el.dataset.hazards;
+      storageSet('dragonshoard.hazardTypes', String(hazardTypes));
+      redraw();
+    }));
+    app.querySelectorAll('[data-copies]').forEach((el) => el.addEventListener('click', () => {
+      hazardCopies = +el.dataset.copies;
+      storageSet('dragonshoard.hazardCopies', String(hazardCopies));
+      redraw();
+    }));
+  }
+
   // ---------- Local setup ----------
 
   function loadSeats() {
@@ -340,6 +384,7 @@
         </div>
         <p class="small">Click a player's type to switch it. <b>📺 Remote</b> players watch their own tab over a video call
           (like Google Meet) and tell you a code number; you click it without learning their choice.</p>
+        ${hazardPickerHtml(true)}
         <label class="check"><input type="checkbox" id="teaching" ${teaching ? 'checked' : ''}> Teaching mode (odds and hints)</label>
         ${error ? `<p class="error">${esc(error)}</p>` : ''}
         <button class="primary big" id="start">Enter the Lair</button>
@@ -360,6 +405,7 @@
       seats.push({ name: bot ? freeBotName(seats) : `Player ${seats.length + 1}`, isBot: bot });
       renderSetup();
     }));
+    wireHazardPicker(() => renderSetup());
     document.getElementById('teaching').addEventListener('change', (e) => { teaching = e.target.checked; });
     document.getElementById('start').addEventListener('click', startLocalGame);
     document.getElementById('back').addEventListener('click', () => renderTitle());
@@ -376,7 +422,7 @@
     if (seats.some((s) => s.isRemote) && !screenChannel) return renderSetup('This browser cannot open remote player screens. Try Chrome.');
     storageSet('dragonshoard.seats', JSON.stringify(seats));
     mode = 'local';
-    game = DH.createGame({ players: seats, teaching });
+    game = DH.createGame({ players: seats, teaching, hazardTypes, hazardCopies });
     ui = { viewer: null, message: '', relay: seats.map((s) => !!s.isRemote) };
     ui.introPending = relaySeats().length > 0;
     if (humans().length === 1) ui.viewer = humans()[0];
@@ -647,7 +693,7 @@
     const pub = publicLobby();
     lobby.forEach((s, i) => {
       if (!s.conn || !s.conn.open) return;
-      const msg = { t: 'sync', code: roomCode, you: i, lobby: pub, teaching, relayed: !!s.relay, view: game ? DH.viewFor(game, i) : null };
+      const msg = { t: 'sync', code: roomCode, you: i, lobby: pub, teaching, hazardTypes, hazardCopies, relayed: !!s.relay, view: game ? DH.viewFor(game, i) : null };
       if (s.relay && game) Object.assign(msg, displayExtras(i));
       s.conn.send(msg);
     });
@@ -670,7 +716,7 @@
   function startOnlineGame() {
     // Drop anyone who left the lobby before starting.
     lobby = lobby.filter((s) => s.isHost || s.isBot || (s.conn && s.conn.open));
-    game = DH.createGame({ players: lobby.map((s) => ({ name: s.name, isBot: !!s.isBot })), teaching });
+    game = DH.createGame({ players: lobby.map((s) => ({ name: s.name, isBot: !!s.isBot })), teaching, hazardTypes, hazardCopies });
     ui = { viewer: 0, message: '' };
     hostTick();
   }
@@ -730,6 +776,8 @@
       me = msg.you;
       lobby = msg.lobby;
       teaching = msg.teaching;
+      if (msg.hazardTypes) hazardTypes = msg.hazardTypes;
+      if (msg.hazardCopies) hazardCopies = msg.hazardCopies;
       game = msg.view;
       ui.viewer = me;
       ui.relayed = !!msg.relayed;
@@ -830,10 +878,11 @@
           <p class="small"><b>📺 Screen only</b>: that device just shows the player's screen with secret code numbers
             (for example, shared on a video call). They say a code and you click it here, without learning their choice.</p>
           <div class="row"><button class="secondary" id="add-bot" ${list.length >= 8 ? 'disabled' : ''}>+ Computer</button></div>
+          ${hazardPickerHtml(true)}
           <label class="check"><input type="checkbox" id="teaching" ${teaching ? 'checked' : ''}> Teaching mode (odds and hints)</label>
           <button class="primary big" id="start" ${list.length < 2 ? 'disabled' : ''}>Enter the Lair</button>
           ${list.length < 2 ? '<p class="small">Waiting for at least one more adventurer…</p>' : ''}`
-        : `<p>Waiting for the host to begin…</p>`}
+        : `${hazardPickerHtml(false)}<p>Waiting for the host to begin…</p>`}
         ${ui.message ? `<p class="error">${esc(ui.message)}</p>` : ''}
         <button class="link" id="leave">Leave room</button>
       </div>`;
@@ -864,6 +913,7 @@
       lobby.push({ name: freeBotName(lobby), isBot: true });
       hostTick();
     });
+    wireHazardPicker(hostTick);
     document.getElementById('teaching').addEventListener('change', (e) => { teaching = e.target.checked; broadcast(); });
     document.getElementById('start').addEventListener('click', startOnlineGame);
   }
@@ -1012,9 +1062,9 @@
 
     // Each disaster: how many are still in the lair, and whether one has shown up this delve.
     const lurking = Object.fromEntries(DH.lurking(game).map((h) => [h.kind, h.left]));
-    const hazardStrip = Object.keys(DH.HAZARDS).map((kind) => {
+    const hazardStrip = game.hazardKinds.map((kind) => {
       const h = DH.HAZARDS[kind];
-      const total = DH.HAZARD_COPIES - (game.removed[kind] || 0);
+      const total = game.hazardCopies - (game.removed[kind] || 0);
       const seen = kind in lurking;
       const tip = seen ? `A ${h.name} has appeared: another one ends the delve.` : `${h.name}: ${total} in the lair.`;
       return `<span class="hz ${seen ? 'seen' : ''}" title="${esc(tip)}">${h.icon} ${seen ? `⚠️ ${lurking[kind]} left` : `×${total}`}</span>`;
@@ -1199,7 +1249,9 @@
   // ---------- Rules (its own layer, so the game keeps running underneath) ----------
 
   function showRules() {
-    const hz = Object.values(DH.HAZARDS).map((h) => `${h.icon} ${h.name}`).join(', ');
+    // During a game, list only the disasters in this lair.
+    const kinds = game && game.hazardKinds ? game.hazardKinds : Object.keys(DH.HAZARDS);
+    const hz = kinds.map((k) => `${DH.HAZARDS[k].icon} ${DH.HAZARDS[k].name}`).join(', ');
     rulesLayer.innerHTML = `
       <div class="panel">
         <h2>How to play Dragon's Hoard</h2>
@@ -1208,9 +1260,10 @@
           <p><b>Each turn</b> a new room is turned over:</p>
           <ul>
             <li>💰 <b>Treasure</b>: the gold is split evenly between everyone still inside. Whatever doesn't divide evenly stays on the room.</li>
-            <li>⚠️ <b>Disasters</b> (${hz}, 3 of each): the first of a kind is harmless.
+            <li>⚠️ <b>Disasters</b> (${hz}, ${game ? game.hazardCopies : 3} of each): the first of a kind is harmless.
               A <b>second of the same kind ends the delve</b>, and everyone still inside loses the gold they're carrying.
-              That disaster card is then removed from the game.</li>
+              That disaster card is then removed from the game.
+              ${game ? '' : 'Before starting, choose 3, 4 or 5 kinds of disaster, and 2 or 3 of each. With 2 of each, delves last about a third longer.'}</li>
             <li>✨ <b>Magic items</b>: one joins the lair each delve.</li>
           </ul>
           <p><b>Then everyone still inside secretly chooses</b> to 🔦 delve deeper or 🏃 flee. Choices are revealed together.

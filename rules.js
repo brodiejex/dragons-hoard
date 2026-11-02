@@ -18,7 +18,7 @@
     fire:    { name: 'Fire Trap', icon: '🔥' },
     mimic:   { name: 'Mimic', icon: '🧰' },
   };
-  const HAZARD_COPIES = 3;
+  const HAZARD_COPIES = 3; // the usual number of each disaster; a game can choose 2
 
   // Gold on each of the 15 treasure rooms.
   const TREASURES = [1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16];
@@ -77,7 +77,7 @@
     });
     return Object.keys(seen).map((kind) => ({
       kind,
-      left: HAZARD_COPIES - (state.removed[kind] || 0) - seen[kind],
+      left: state.hazardCopies - (state.removed[kind] || 0) - seen[kind],
     }));
   }
 
@@ -108,12 +108,22 @@
 
   // ---------- Game flow ----------
 
-  function createGame({ players, teaching = false, random = Math.random }) {
+  // hazardTypes: how many kinds of disaster are in the lair (3, 4 or 5). Fewer
+  // kinds means fewer disaster rooms, so delves last longer. With fewer than 5,
+  // which kinds are left out is decided at random.
+  // hazardCopies: how many of each disaster (2 or 3). With 2, a second one is
+  // rarer, so delves last about a third longer.
+  function createGame({ players, teaching = false, hazardTypes = 5, hazardCopies = HAZARD_COPIES, random = Math.random }) {
     const n = players.length;
     if (n < 2 || n > 8) throw new Error("Dragon's Hoard needs 2 to 8 players.");
+    if (![3, 4, 5].includes(hazardTypes)) throw new Error('Choose 3, 4 or 5 kinds of disaster.');
+    if (![2, 3].includes(hazardCopies)) throw new Error('Choose 2 or 3 copies of each disaster.');
+    const picked = shuffle(Object.keys(HAZARDS), random).slice(0, hazardTypes);
     const state = {
       players: players.map((p, i) => ({ id: i, name: p.name, isBot: !!p.isBot, chest: 0, items: [] })),
       teaching,
+      hazardKinds: Object.keys(HAZARDS).filter((k) => picked.includes(k)),
+      hazardCopies,
       maxDelves: MAX_DELVES,
       delve: 0,
       turnNo: 0,
@@ -131,8 +141,8 @@
   // every magic item that has joined the lair but not been turned over.
   function buildDeck(state) {
     const deck = TREASURES.map((gold, k) => ({ id: `treasure-${k + 1}`, type: 'treasure', gold }));
-    for (const kind of Object.keys(HAZARDS)) {
-      for (let k = 1; k <= HAZARD_COPIES - (state.removed[kind] || 0); k++) deck.push({ id: `${kind}-${k}`, type: 'hazard', kind });
+    for (const kind of state.hazardKinds) {
+      for (let k = 1; k <= state.hazardCopies - (state.removed[kind] || 0); k++) deck.push({ id: `${kind}-${k}`, type: 'hazard', kind });
     }
     return deck.concat(state.itemsWaiting);
   }

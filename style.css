@@ -279,3 +279,13 @@ body.display-mode .card .title { font-size: 0.85rem; }
 /* Link from the title screen back to the Game Night home page */
 .home-link { display: block; margin: 4px auto 12px; color: var(--muted); font-size: 0.95rem; }
 .home-link:hover { color: var(--gold); }
+
+/* Choosing how many kinds of disaster */
+.picker { margin: 16px auto 4px; }
+.picker-label { display: block; margin-bottom: 6px; }
+.picker-options { display: inline-flex; gap: 6px; margin-bottom: 4px; }
+.pick { width: 52px; font-size: 1.15rem; font-weight: bold; }
+.pick.on { background: var(--gold); color: #2a1c05; border-color: #a77d1d; }
+.picker-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+.picker-row .picker-label { display: inline-block; margin: 0; min-width: 140px; text-align: right; }
+.picker-row .picker-options { margin: 0; }

@@ -46,6 +46,37 @@
     eq(state.delve, 1);
   });
 
+  test('Choosing 3 disaster kinds leaves 9 disasters in the lair', () => {
+    const state = DH.createGame({ players: [{ name: 'A' }, { name: 'B' }], hazardTypes: 3 });
+    eq(state.hazardKinds.length, 3);
+    const rooms = state.deck.concat(state.path.map((r) => r.card));
+    eq(rooms.filter((c) => c.type === 'hazard').length, 9);
+    eq(rooms.every((c) => c.type !== 'hazard' || state.hazardKinds.includes(c.kind)), true);
+    eq(state.deckCount + state.path.length, 15 + 9 + 1);
+  });
+
+  test('4 disaster kinds: 12 disasters; only 3, 4 or 5 allowed', () => {
+    const state = DH.createGame({ players: [{ name: 'A' }, { name: 'B' }], hazardTypes: 4 });
+    eq(state.deck.concat(state.path.map((r) => r.card)).filter((c) => c.type === 'hazard').length, 12);
+    throws(() => DH.createGame({ players: [{ name: 'A' }, { name: 'B' }], hazardTypes: 2 }));
+  });
+
+  test('2 copies of each disaster: 10 disasters with 5 kinds', () => {
+    const state = DH.createGame({ players: [{ name: 'A' }, { name: 'B' }], hazardCopies: 2 });
+    eq(state.deck.concat(state.path.map((r) => r.card)).filter((c) => c.type === 'hazard').length, 10);
+    throws(() => DH.createGame({ players: [{ name: 'A' }, { name: 'B' }], hazardCopies: 1 }));
+  });
+
+  test('2 copies: after one ends a delve, that kind can no longer end one', () => {
+    const state = stacked(2, [hz('fire'), hz('fire')]);
+    state.hazardCopies = 2;
+    chooseAll(state, ['stay', 'stay']);
+    DH.continueAfterTurn(state);
+    DH.nextDelve(state);
+    const rooms = state.deck.concat(state.path.map((r) => r.card));
+    eq(rooms.filter((c) => c.type === 'hazard' && c.kind === 'fire').length, 1);
+  });
+
   test('Treasure is split evenly; the rest stays on the room', () => {
     const state = stacked(3, [gold(11)]);
     eq(state.carried, [3, 3, 3]);
@@ -184,8 +215,8 @@
     eq(o.danger, 2 / 4);
   });
 
-  test('Game ends after 5 delves', () => {
-    const state = DH.createGame({ players: [{ name: 'A', isBot: true }, { name: 'B', isBot: true }, { name: 'C', isBot: true }] });
+  [[3, 2], [4, 3], [5, 2], [5, 3]].forEach(([hazardTypes, hazardCopies]) => test(`Game ends after 5 delves (${hazardTypes} kinds × ${hazardCopies})`, () => {
+    const state = DH.createGame({ players: [{ name: 'A', isBot: true }, { name: 'B', isBot: true }, { name: 'C', isBot: true }], hazardTypes, hazardCopies });
     let steps = 0;
     while (state.phase !== 'gameOver' && steps++ < 2000) {
       if (state.phase === 'deciding') {
@@ -200,7 +231,7 @@
     }
     eq(state.phase, 'gameOver');
     eq(state.history.length, 5);
-  });
+  }));
 
   test('Bots flee when carrying a lot and danger is high', () => {
     const state = stacked(2, [hz('fire'), hz('cube'), hz('spiders'), gold(1), hz('fire'), hz('cube'), hz('spiders')]);
