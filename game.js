@@ -1,4 +1,4 @@
-// Dragon's Hoard — screens for playing on one device or online.
+// Dungeon Delve — screens for playing on one device or online.
 // The rules live in rules.js, the computer players in bots.js and the
 // connections in online.js; this file draws the game and reacts to clicks.
 //
@@ -282,7 +282,7 @@
     hideOverlay();
     app.innerHTML = `
       <div class="setup">
-        <h1 class="logo">🐲 Dragon's Hoard</h1>
+        <h1 class="logo">🐉 Dungeon Delve</h1>
         <p class="tagline">Sneak into a sleeping dragon's lair, grab all the gold you dare, and get out before your luck runs out.</p>
         ${note ? `<p class="error">${esc(note)}</p>` : ''}
         <div class="menu">
@@ -368,7 +368,7 @@
     game = null;
     app.innerHTML = `
       <div class="setup">
-        <h1 class="logo small">🐲 Dragon's Hoard</h1>
+        <h1 class="logo small">🐉 Dungeon Delve</h1>
         <h2>Play on this device</h2>
         <div class="seats">
           ${seats.map((s, i) => `
@@ -520,7 +520,7 @@
         <li>Click the button below. The screen opens in a <b>new tab</b>.</li>
         <li>Come back to <b>this</b> tab. This is where you play.</li>
         <li>In Google Meet, choose <b>Present → A tab</b> and pick the tab called
-          <b>“Dragon's Hoard — ${remotes.map(nameOf).join('” / “')}'s screen”</b>.</li>
+          <b>“Dungeon Delve — ${remotes.map(nameOf).join('” / “')}'s screen”</b>.</li>
         <li><b>Don't look</b> at that tab or Meet's preview of it, because it shows their secret codes!</li>
       </ol>
       <div class="row">
@@ -542,14 +542,14 @@
     game = null;
     ui = { viewer: seat, message: '' };
     document.body.classList.add('display-mode');
-    renderScreenWaiting("Waiting for the game… Keep the main Dragon's Hoard tab open.");
+    renderScreenWaiting("Waiting for the game… Keep the main Dungeon Delve tab open.");
     if (!screenChannel) return renderScreenWaiting('This browser cannot show remote player screens. Try Chrome.');
     screenChannel.postMessage({ t: 'hello' });
   }
 
   function renderScreenWaiting(text) {
     hideOverlay();
-    app.innerHTML = `<div class="setup"><h1 class="logo small">🐲 Dragon's Hoard</h1><p>${esc(text)}</p></div>`;
+    app.innerHTML = `<div class="setup"><h1 class="logo small">🐉 Dungeon Delve</h1><p>${esc(text)}</p></div>`;
   }
 
   if (screenChannel) {
@@ -560,7 +560,7 @@
       if (msg.t === 'screen') {
         game = msg.view;
         ui.codes = msg.codes;
-        document.title = `Dragon's Hoard — ${game.players[me].name}'s screen`;
+        document.title = `Dungeon Delve — ${game.players[me].name}'s screen`;
         renderOnline();
       } else if (msg.t === 'screen-ended') {
         game = null;
@@ -575,7 +575,7 @@
     leaveOnline();
     app.innerHTML = `
       <div class="setup">
-        <h1 class="logo small">🐲 Dragon's Hoard</h1>
+        <h1 class="logo small">🐉 Dungeon Delve</h1>
         <h2>Host an online game</h2>
         <p class="small">You'll get a room code to share. Keep this page open while you play: your device runs the game.</p>
         <input id="name" class="wide" maxlength="16" placeholder="Your name" value="${esc(storageGet('dragonshoard.name') || '')}">
@@ -729,7 +729,7 @@
     const prefill = code || params.get('join') || '';
     app.innerHTML = `
       <div class="setup">
-        <h1 class="logo small">🐲 Dragon's Hoard</h1>
+        <h1 class="logo small">🐉 Dungeon Delve</h1>
         <h2>Join an online game</h2>
         <input id="name" class="wide" maxlength="16" placeholder="Your name" value="${esc(storageGet('dragonshoard.name') || '')}">
         <input id="code" class="wide code-input" maxlength="4" placeholder="Room code" value="${esc(prefill.toUpperCase())}" autocapitalize="characters">
@@ -855,7 +855,7 @@
     const icon = (s) => (s.isHost ? '👑' : s.isBot ? '🤖' : !s.connected ? '📴' : s.relay ? '📺' : '🟢');
     app.innerHTML = `
       <div class="setup">
-        <h1 class="logo small">🐲 Dragon's Hoard</h1>
+        <h1 class="logo small">🐉 Dungeon Delve</h1>
         <div class="room-code">Room code <b>${esc(roomCode)}</b></div>
         <p class="small">Others open the game, choose <b>Join an online game</b> and enter this code, or use this link:</p>
         <div class="seat">
@@ -1083,7 +1083,7 @@
     app.innerHTML = `
       <div class="table">
         <header class="topbar">
-          <div><b>🐲 Dragon's Hoard</b> · Delve ${game.delve} of ${game.maxDelves} · ${plural(game.deckCount, 'room')} unexplored${roomCode && online ? ` · Room ${esc(roomCode)}` : ''}</div>
+          <div><b>🐉 Dungeon Delve</b> · Delve ${game.delve} of ${game.maxDelves} · ${plural(game.deckCount, 'room')} unexplored${roomCode && online ? ` · Room ${esc(roomCode)}` : ''}</div>
           <div class="top-actions">
             ${screenButtons}
             <button class="link" data-rules>Rules</button>
@@ -1254,7 +1254,7 @@
     const hz = kinds.map((k) => `${DH.HAZARDS[k].icon} ${DH.HAZARDS[k].name}`).join(', ');
     rulesLayer.innerHTML = `
       <div class="panel">
-        <h2>How to play Dragon's Hoard</h2>
+        <h2>How to play Dungeon Delve</h2>
         <div class="rules">
           <p><b>The goal:</b> after 5 delves into the dragon's lair, have the most gold.</p>
           <p><b>Each turn</b> a new room is turned over:</p>

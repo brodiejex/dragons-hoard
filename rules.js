@@ -1,4 +1,4 @@
-// Dragon's Hoard — game rules.
+// Dungeon Delve — game rules.
 // This file knows nothing about screens or buttons. It only holds the game
 // state and the rules for changing it, so the host's browser can run the real
 // game and send each player only what they're allowed to see.
@@ -115,7 +115,7 @@
   // rarer, so delves last about a third longer.
   function createGame({ players, teaching = false, hazardTypes = 5, hazardCopies = HAZARD_COPIES, random = Math.random }) {
     const n = players.length;
-    if (n < 2 || n > 8) throw new Error("Dragon's Hoard needs 2 to 8 players.");
+    if (n < 2 || n > 8) throw new Error("Dungeon Delve needs 2 to 8 players.");
     if (![3, 4, 5].includes(hazardTypes)) throw new Error('Choose 3, 4 or 5 kinds of disaster.');
     if (![2, 3].includes(hazardCopies)) throw new Error('Choose 2 or 3 copies of each disaster.');
     const picked = shuffle(Object.keys(HAZARDS), random).slice(0, hazardTypes);

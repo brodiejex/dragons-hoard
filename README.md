@@ -1,4 +1,4 @@
-# 🐲 Dragon's Hoard
+# 🐉 Dungeon Delve
 
 A D&D-themed push-your-luck game inspired by Incan Gold. Sneak into a sleeping
 dragon's lair, grab all the gold you dare, and get out before your luck runs out.
